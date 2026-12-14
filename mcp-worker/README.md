@@ -36,3 +36,14 @@ Tool changes are stored in the Durable Object and synchronized into the open Rob
 ## Security and limitations
 
 The room code is intentionally a long random capability URL instead of a shared API key. Treat it like a password. This initial bridge does not implement OAuth or multi-user collaboration. The AI provider's own connector authentication is separate from the room capability. Use only trusted clients and rotate the room URL if exposed.
+
+## Optional: automatic deploy from GitHub
+
+This repository includes a GitHub Actions workflow at `.github/workflows/deploy-mcp.yml`. To enable automatic deployment whenever the Worker changes:
+
+1. In Cloudflare, create an API token with Workers Scripts edit and Durable Objects permissions for the account.
+2. In the GitHub repository, open Settings → Secrets and variables → Actions.
+3. Add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Run the **Deploy Roblender MCP server** workflow once from Actions, or push a change under `mcp-worker/`.
+
+The Worker deploys to the `workers.dev` hostname associated with your Cloudflare account. Then paste that Worker base URL into Roblender's AI / MCP panel.
