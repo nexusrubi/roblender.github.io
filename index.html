@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101319">
+  <meta name="theme-color" content="#090a0c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Roblender">
   <meta name="description" content="Roblender — a mobile-first 3D creation studio for Roblox creators.">
   <title>Roblender — 3D Studio</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -20,6 +23,8 @@
       <div class="top-actions">
         <button class="icon-button" id="undoBtn" title="Undo" aria-label="Undo">↶</button>
         <button class="icon-button" id="redoBtn" title="Redo" aria-label="Redo">↷</button>
+        <button class="soft-button" id="mobilePanelBtn" aria-label="Open scene panel">Scene</button>
+        <button class="soft-button" id="mcpOpenBtn">AI / MCP</button>
         <button class="primary-button" id="exportBtn">Export <span>↗</span></button>
       </div>
     </header>
@@ -88,6 +93,19 @@
         </section>
       </aside>
     </main>
+
+    <section class="mcp-overlay" id="mcpOverlay" aria-hidden="true">
+      <div class="mcp-dialog" role="dialog" aria-modal="true" aria-labelledby="mcpTitle">
+        <div class="mcp-header"><div><p class="eyebrow">ROBLENDER CONNECT</p><h2 id="mcpTitle">AI & MCP Hub</h2></div><button class="icon-button" id="mcpCloseBtn" aria-label="Close">×</button></div>
+        <p class="mcp-intro">Connect Roblender to an MCP server to expose its tools to this editor. ChatGPT, Claude and Gemini are AI clients/providers—not MCP URLs by themselves. You need a hosted MCP server or bridge that provides the tools.</p>
+        <label class="mcp-label" for="mcpEndpoint">MCP server endpoint</label>
+        <input id="mcpEndpoint" class="mcp-input" type="url" inputmode="url" placeholder="https://your-server.example.com/mcp" autocomplete="url">
+        <div class="mcp-actions"><button class="primary-button" id="mcpConnectBtn">Connect server</button><button class="soft-button" id="mcpDisconnectBtn">Disconnect</button></div>
+        <div class="mcp-status" id="mcpStatus" role="status">Not connected</div>
+        <div class="mcp-tools" id="mcpTools"><div class="mcp-empty">Connected server tools will appear here.</div></div>
+        <div class="mcp-foot"><b>Security:</b> use HTTPS and an endpoint you trust. Never paste provider API keys into this page. Configure credentials on your MCP host. Browser access also requires the server to allow this site's CORS origin.</div>
+      </div>
+    </section>
     <div class="toast" id="toast" role="status"></div>
     <input id="fileInput" type="file" accept=".glb,.gltf,.obj" hidden>
   </div>
