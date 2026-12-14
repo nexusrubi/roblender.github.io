@@ -41,11 +41,25 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Add Android dependency mirrors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/settings.gradle")
+          s = p.read_text()
+          s = s.replace(
+              "repositories {",
+              """repositories {
+                  maven { url 'https://maven.aliyun.com/repository/google' }
+                  maven { url 'https://maven.aliyun.com/repository/central' }"""
+          )
+          p.write_text(s)
+          PY
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon --refresh-dependencies assembleDebug
       - name: Publish APK
         uses: actions/upload-artifact@v4
         with:
