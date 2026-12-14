@@ -41,15 +41,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(viewport);resize();
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);}
-function markDirty(){dirty=true;$("saveState").textContent="Unsaved";localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));}
-function serializeScene(){return objects.map(o=>({name:o.name,kind:o.userData.kind||"mesh",geometry:o.geometry?.type||"BoxGeometry",position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString()||"8b6cff"}));}
+function markDirty(){dirty=true;$("saveState").textContent="Unsaved";localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));if(bridgeBaseUrl)queueBridgeSnapshot();}
+function serializeScene(){return objects.map(o=>({id:o.userData.bridgeId||o.uuid,name:o.name,kind:o.userData.kind||"mesh",geometry:o.geometry?.type||"BoxGeometry",position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString()||"8b6cff"}));}
 function addObject(kind){
  let geometry;
  if(kind==="Sphere")geometry=new THREE.SphereGeometry(.8,32,24);
  else if(kind==="Cylinder")geometry=new THREE.CylinderGeometry(.65,.65,1.5,32);
  else geometry=new THREE.BoxGeometry(1.5,1.5,1.5);
  const mat=new THREE.MeshStandardMaterial({color:kind==="Sphere"?"#62cfc6":"#8b6cff",roughness:.48,metalness:.08});
- const mesh=new THREE.Mesh(geometry,mat);mesh.name=kind+"_"+(++objectId);mesh.userData.kind=kind;mesh.position.set((objects.length%3-1)*1.9,.8,Math.floor(objects.length/3)*1.8);mesh.castShadow=true;mesh.receiveShadow=true;
+ const mesh=new THREE.Mesh(geometry,mat);mesh.name=kind+"_"+(++objectId);mesh.userData.kind=kind;mesh.userData.bridgeId=crypto.randomUUID();mesh.position.set((objects.length%3-1)*1.9,.8,Math.floor(objects.length/3)*1.8);mesh.castShadow=true;mesh.receiveShadow=true;
  scene.add(mesh);objects.push(mesh);select(mesh);refreshOutliner();markDirty();$("viewportHint").style.display="none";pushHistory();toast(kind+" added");return mesh;
 }
 function select(obj){selected=obj;transform.detach();if(obj)transform.attach(obj);refreshOutliner();renderProperties();}
@@ -85,7 +85,7 @@ $("optimizeBtn").onclick=()=>toast(objects.length?objects.length+" meshes · "+o
 $("rigBtn").onclick=()=>toast("R6 / R15 character rigging is planned for a future build.");
 document.querySelectorAll(".panel-tab").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".panel-tab").forEach(b=>b.classList.toggle("active",b===btn));$("outlinerPanel").classList.toggle("hidden",btn.dataset.panel!=="outliner");$("propertiesPanel").classList.toggle("hidden",btn.dataset.panel!=="properties");});
 function pushHistory(){const state=serializeScene();history=history.slice(0,historyIndex+1);history.push(JSON.stringify(state));if(history.length>40)history.shift();historyIndex=history.length-1;}
-function restoreHistory(state){objects.forEach(o=>scene.remove(o));objects=[];select(null);for(const item of JSON.parse(state)){let o=addObject(item.kind||"Cube");o.name=item.name;o.position.fromArray(item.position);o.rotation.fromArray(item.rotation);o.scale.fromArray(item.scale);o.material.color.set("#"+item.color);}refreshOutliner();markDirty();}
+function restoreHistory(state){objects.forEach(o=>scene.remove(o));objects=[];select(null);for(const item of JSON.parse(state)){let o=addObject(item.kind||"Cube");o.name=item.name;if(item.id)o.userData.bridgeId=item.id;o.position.fromArray(item.position);o.rotation.fromArray(item.rotation);o.scale.fromArray(item.scale);o.material.color.set("#"+item.color);}refreshOutliner();markDirty();}
 $("undoBtn").onclick=()=>{if(historyIndex>0){historyIndex--;restoreHistory(history[historyIndex]);toast("Undo");}};
 $("redoBtn").onclick=()=>{if(historyIndex<history.length-1){historyIndex++;restoreHistory(history[historyIndex]);toast("Redo");}};
 renderer.domElement.addEventListener("pointerdown",e=>{if(e.button!==0||transform.dragging)return;});
@@ -108,8 +108,24 @@ const importBtn=document.createElement("button");importBtn.className="soft-butto
 window.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==="q")setTool("select");if(k==="w")setTool("translate");if(k==="e")setTool("rotate");if(k==="r")setTool("scale");if(k==="delete"||k==="backspace")deleteSelected();if(k==="f")$("frameAll").click();});
 window.addEventListener("beforeunload",()=>{if(dirty)localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));});
 refreshOutliner();
-try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
+try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.id)o.userData.bridgeId=item.id;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
 
+/* Roblender hosted MCP plugin bridge */
+let bridgeBaseUrl=localStorage.getItem("roblender:mcpWorkerUrl")||"";
+let bridgeRoom=localStorage.getItem("roblender:mcpRoom")||crypto.randomUUID().replaceAll("-","");
+let bridgeRevision=0,bridgePollTimer=null,bridgePushTimer=null,bridgeApplying=false;
+function pluginMcpUrl(){return bridgeBaseUrl.replace(/\/$/,"")+"/mcp/"+bridgeRoom;}
+function refreshPluginEndpoint(){if($("mcpPluginEndpoint"))$("mcpPluginEndpoint").value=bridgeBaseUrl?pluginMcpUrl():"Set your deployed Worker URL above";if($("mcpRoomCode"))$("mcpRoomCode").value=bridgeRoom;}
+async function bridgeRequest(path,options={}){const url=bridgeBaseUrl.replace(/\/$/,"")+path;const response=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok)throw new Error("Bridge HTTP "+response.status);return response.json();}
+function queueBridgeSnapshot(){if(!bridgeBaseUrl||bridgeApplying)return;clearTimeout(bridgePushTimer);bridgePushTimer=setTimeout(async()=>{try{const result=await bridgeRequest("/bridge/snapshot?room="+encodeURIComponent(bridgeRoom),{method:"POST",body:JSON.stringify({scene:serializeScene()})});bridgeRevision=result.revision||bridgeRevision;}catch(err){console.warn("Roblender bridge sync failed",err);}},250);}
+function applyBridgeScene(items){bridgeApplying=true;try{objects.forEach(o=>scene.remove(o));objects=[];select(null);for(const item of items){let geometry;if(item.kind==="Sphere")geometry=new THREE.SphereGeometry(.8,32,24);else if(item.kind==="Cylinder")geometry=new THREE.CylinderGeometry(.65,.65,1.5,32);else geometry=new THREE.BoxGeometry(1.5,1.5,1.5);const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:"#"+String(item.color||"8b6cff").replace(/^#/,""),roughness:.48,metalness:.08}));mesh.name=item.name||item.kind||"Object";mesh.userData.kind=item.kind||"Cube";mesh.userData.bridgeId=item.id||crypto.randomUUID();mesh.position.fromArray(item.position||[0,.8,0]);mesh.rotation.fromArray(item.rotation||[0,0,0]);mesh.scale.fromArray(item.scale||[1,1,1]);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);}refreshOutliner();renderProperties();localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));dirty=false;$("saveState").textContent="Synced";}finally{bridgeApplying=false;}}
+async function pollBridge(){if(!bridgeBaseUrl)return;try{const state=await bridgeRequest("/bridge/state?room="+encodeURIComponent(bridgeRoom));if(state.revision>bridgeRevision){bridgeRevision=state.revision;applyBridgeScene(state.scene||[]);toast("AI changes synced into your scene");}}catch(err){console.warn("MCP bridge poll failed",err);}}
+async function enableBridge(){const input=$("mcpWorkerUrl").value.trim().replace(/\/$/,"");if(!input.startsWith("https://")){setMcpStatus("Enter your deployed HTTPS Worker URL first.","error");return;}bridgeBaseUrl=input;localStorage.setItem("roblender:mcpWorkerUrl",input);localStorage.setItem("roblender:mcpRoom",bridgeRoom);refreshPluginEndpoint();try{const state=await bridgeRequest("/bridge/state?room="+encodeURIComponent(bridgeRoom));if((state.scene||[]).length){bridgeRevision=state.revision||0;applyBridgeScene(state.scene);}else{const saved=await bridgeRequest("/bridge/snapshot?room="+encodeURIComponent(bridgeRoom),{method:"POST",body:JSON.stringify({scene:serializeScene()})});bridgeRevision=saved.revision||0;}clearInterval(bridgePollTimer);bridgePollTimer=setInterval(pollBridge,1200);setMcpStatus("Roblender plugin bridge is live · room synced","ok");toast("Plugin bridge enabled");}catch(err){setMcpStatus("Bridge unavailable: "+err.message,"error");}}
+if($("mcpWorkerUrl"))$("mcpWorkerUrl").value=bridgeBaseUrl;
+refreshPluginEndpoint();
+$("mcpEnableBridgeBtn")?.addEventListener("click",enableBridge);
+$("mcpCopyEndpointBtn")?.addEventListener("click",async()=>{if(!bridgeBaseUrl){setMcpStatus("Deploy the Worker and enter its URL first.","error");return;}try{await navigator.clipboard.writeText(pluginMcpUrl());setMcpStatus("MCP plugin URL copied. Add it in your AI client's connector settings.","ok");}catch{ $("mcpPluginEndpoint").select();document.execCommand("copy");setMcpStatus("MCP plugin URL copied.","ok");}});
+if(bridgeBaseUrl){$("mcpWorkerUrl").value=bridgeBaseUrl;enableBridge();}
 /* MCP Streamable HTTP connector */
 const mcpOverlay=$("mcpOverlay"),mcpStatus=$("mcpStatus"),mcpTools=$("mcpTools");
 let mcpSession=null,mcpRequestCounter=10;
