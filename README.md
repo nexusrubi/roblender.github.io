@@ -1,44 +1,49 @@
-# Roblender
+# RuCreator
 
-A mobile-first 3D creation studio for Roblox creators.
+RuCreator is a mobile-first 3D creation and animation studio for Roblox creators, built with Three.js, Vite and Capacitor.
 
-## Web version
+## Open the web app
 
-Open the published site: https://syh4x0rx.github.io/
+GitHub Pages: https://syh4x0rx.github.io/
 
-## Mobile app builds
+## Mobile builds (Android + iOS)
 
-Roblender now uses Capacitor to package the same editor as native Android and iOS apps. GitHub Actions builds both automatically when the mobile source changes, or manually from the Actions tab.
+GitHub Actions builds both mobile packages whenever app source changes, or on demand:
 
-1. Open the repository on GitHub.
-2. Open **Actions** → **Build Roblender mobile apps**.
-3. Choose **Run workflow** if a build has not started automatically.
-4. Wait for both jobs to finish.
-5. Open the completed workflow run and download its artifacts:
-   - **Roblender-Android-APK** — installable debug APK for Android testing.
-   - **Roblender-iOS-unsigned-IPA** — unsigned iOS package for build/testing purposes.
+1. Open this repository on GitHub.
+2. Open **Actions** → **Build RuCreator mobile apps**.
+3. Choose **Run workflow**.
+4. Wait for the Android and iOS jobs to finish.
+5. Open the workflow run and download its artifacts:
+   - **RuCreator-Android-APK** — Android debug APK for testing.
+   - **RuCreator-iOS-unsigned-IPA** — unsigned iOS package for build/testing only.
 
-**Important iPhone limitation:** the generated IPA is unsigned. iOS will not install it directly. A distributable/installable iPhone IPA must be signed with an Apple Developer signing certificate and a matching provisioning profile. Those private signing files are not included in this public repository. Once the owner configures Apple signing credentials as GitHub Actions secrets, the iOS workflow can be upgraded to produce an installable signed IPA. Do not commit certificates, private keys, or provisioning profiles to the repository.
+**iPhone installation note:** the IPA is unsigned and cannot be installed directly on a normal iPhone. A distributable iOS app requires Apple signing credentials and a matching provisioning profile. Configure those securely as GitHub Actions secrets before adding a signed release workflow. Never commit signing certificates or private keys.
 
 ## Editor features
 
-- Three.js 3D viewport with orbit, zoom and pan
+- Touch-friendly Three.js 3D viewport with orbit, pinch zoom and pan
 - Cube, sphere and cylinder primitives
-- Object selection, transform gizmos, properties and colors
-- Scene hierarchy, undo/redo and grid toggle
+- Selection, move, rotate and scale gizmos
+- Scene hierarchy, object properties, colors, undo/redo and grid
 - OBJ and GLB/glTF import; GLB export
-- Basic transform keyframe timeline
-- Responsive mobile/tablet layout
+- Animation timeline with transform keyframes, playback and frame scrubbing
+- Local scene autosave and responsive mobile/tablet layout
 
-## AI / MCP
+This is an early 3D editor prototype, not a full desktop Blender replacement. Advanced sculpting, UV editing, materials, rigging and professional animation tools are not yet implemented.
 
-Roblender uses a shared Cloudflare Worker MCP server. Each browser profile gets its own random scene-room code. Keep the room URL private because anyone with it can access that room.
+## AI connectors and MCP
 
-## Technology
+RuCreator includes a hosted scene bridge and an MCP endpoint for AI clients that support remote MCP. Open **AI / MCP** in the editor and copy the private room-specific endpoint into a supported connector.
 
-- Three.js
-- Vite
-- Capacitor for Android and iOS packaging
-- Cloudflare Worker + Durable Objects for remote MCP
+- **ChatGPT** — connect through a ChatGPT custom remote MCP connector where available.
+- **Claude** — add the endpoint as a custom connector.
+- **Gemini** — use a Gemini product/surface that explicitly supports remote MCP; support varies.
 
-This is an early editor prototype, not a complete Blender replacement.
+The app exposes scene tools such as reading the scene, adding/updating/deleting objects and clearing a scene. This is an MCP bridge, not an embedded copy of those AI models; provider accounts and permissions are managed by each provider. Never put provider API keys in the browser app.
+
+Each browser profile receives a random scene-room code. Treat the full room URL as a password: anyone who has it may access that room. The shared Worker is maintained separately and its availability depends on its host.
+
+## Native packaging
+
+Capacitor wraps the same web editor for Android and iOS. Android APKs can be installed for testing after download. iOS distribution requires signing and Apple provisioning; this repository's unsigned IPA is not a consumer-installable iPhone app.
