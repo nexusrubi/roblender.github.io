@@ -49,4 +49,4 @@ The room code is a long random capability secret. Anyone who obtains the full MC
 
 ## Important deployment boundary
 
-The MCP server is implemented in this repository, but it is not live until you deploy the Worker to your Cloudflare account. I cannot deploy it to your Cloudflare account without access/authorization to that account. GitHub Pages alone cannot execute this backend.
+The MCP server source is public and one-click deployable. Each user deploys their own Worker into their own Cloudflare account. GitHub Pages alone cannot execute this backend.
