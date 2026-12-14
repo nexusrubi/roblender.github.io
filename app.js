@@ -1,0 +1,109 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { TransformControls } from "three/addons/controls/TransformControls.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+
+const $ = id => document.getElementById(id);
+const viewport = $("viewport");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#151c27");
+scene.fog = new THREE.Fog("#151c27", 18, 60);
+const camera = new THREE.PerspectiveCamera(48, 1, .1, 500);
+camera.position.set(7, 6, 9);
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+viewport.prepend(renderer.domElement);
+const orbit = new OrbitControls(camera,renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = .07;
+orbit.target.set(0,1,0);
+const transform = new TransformControls(camera,renderer.domElement);
+transform.setSize(.8);
+scene.add(transform.getHelper());
+transform.addEventListener("dragging-changed",e=>orbit.enabled=!e.value);
+transform.addEventListener("objectChange",()=>{renderProperties();markDirty();});
+const hemi = new THREE.HemisphereLight(0xb8d2ff,0x34303c,2.1);scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff,3.2);key.position.set(5,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const fill = new THREE.DirectionalLight(0x8b7bff,1.1);fill.position.set(-7,4,-5);scene.add(fill);
+const grid = new THREE.GridHelper(40,40,0x485568,0x2c3747);grid.position.y=-.01;scene.add(grid);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.17}));ground.rotation.x=-Math.PI/2;ground.position.y=-.025;ground.receiveShadow=true;scene.add(ground);
+
+let objects=[],selected=null,objectId=0,gridVisible=true,dirty=false,playing=false,playStart=0,playFrame=0;
+let tracks=new Map(),history=[],historyIndex=-1;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(viewport);resize();
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);}
+function markDirty(){dirty=true;$("saveState").textContent="Unsaved";localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));}
+function serializeScene(){return objects.map(o=>({name:o.name,kind:o.userData.kind||"mesh",geometry:o.geometry?.type||"BoxGeometry",position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString()||"8b6cff"}));}
+function addObject(kind){
+ let geometry;
+ if(kind==="Sphere")geometry=new THREE.SphereGeometry(.8,32,24);
+ else if(kind==="Cylinder")geometry=new THREE.CylinderGeometry(.65,.65,1.5,32);
+ else geometry=new THREE.BoxGeometry(1.5,1.5,1.5);
+ const mat=new THREE.MeshStandardMaterial({color:kind==="Sphere"?"#62cfc6":"#8b6cff",roughness:.48,metalness:.08});
+ const mesh=new THREE.Mesh(geometry,mat);mesh.name=kind+"_"+(++objectId);mesh.userData.kind=kind;mesh.position.set((objects.length%3-1)*1.9,.8,Math.floor(objects.length/3)*1.8);mesh.castShadow=true;mesh.receiveShadow=true;
+ scene.add(mesh);objects.push(mesh);select(mesh);refreshOutliner();markDirty();$("viewportHint").style.display="none";pushHistory();toast(kind+" added");return mesh;
+}
+function select(obj){selected=obj;transform.detach();if(obj)transform.attach(obj);refreshOutliner();renderProperties();}
+function refreshOutliner(){
+ $("objectCount").textContent=objects.length+" object"+(objects.length===1?"":"s");$("rootCount").textContent=objects.length;
+ const list=$("objectList");list.innerHTML="";
+ if(!objects.length){list.innerHTML='<div class="empty-list">Your scene is empty.</div>';$("viewportHint").style.display="flex";return;}
+ for(const obj of objects){const row=document.createElement("div");row.className="object-row"+(obj===selected?" selected":"");row.innerHTML='<span class="obj-glyph">◇</span><span></span><span class="obj-kind"></span>';row.children[1].textContent=obj.name;row.children[2].textContent=obj.userData.kind||"Mesh";row.addEventListener("click",()=>select(obj));list.append(row);}
+}
+function field(label,value,step="0.1"){const row=document.createElement("div");row.className="field-row";const l=document.createElement("label");l.textContent=label;const input=document.createElement("input");input.type="number";input.step=step;input.value=Number(value.toFixed(3));row.append(l,input);return {row,input};}
+function renderProperties(){
+ const host=$("propertyFields");host.innerHTML="";
+ $("selectedName").textContent=selected?selected.name:"Nothing selected";
+ if(!selected){host.innerHTML='<div class="empty-list">Select an object to edit its properties.</div>';return;}
+ const nameRow=document.createElement("div");nameRow.className="field-row";const nameLabel=document.createElement("label");nameLabel.textContent="Name";const nameInput=document.createElement("input");nameInput.type="text";nameInput.value=selected.name;nameInput.addEventListener("change",()=>{selected.name=nameInput.value||"Object";$("selectedName").textContent=selected.name;refreshOutliner();markDirty();});nameRow.append(nameLabel,nameInput);host.append(nameRow);
+ const colorGroup=document.createElement("div");colorGroup.className="field-group";colorGroup.innerHTML='<div class="field-title">Appearance</div>';const colorRow=document.createElement("div");colorRow.className="field-row";const colorLabel=document.createElement("label");colorLabel.textContent="Color";const color=document.createElement("input");color.type="color";color.value="#"+selected.material.color.getHexString();color.addEventListener("input",()=>{selected.material.color.set(color.value);markDirty();});colorRow.append(colorLabel,color);colorGroup.append(colorRow);host.append(colorGroup);
+ for(const [title,prop,keys] of [["Position","position",["X","Y","Z"]],["Rotation","rotation",["X","Y","Z"]],["Scale","scale",["X","Y","Z"]]]){
+  const group=document.createElement("div");group.className="field-group";const heading=document.createElement("div");heading.className="field-title";heading.textContent=title;group.append(heading);
+  keys.forEach((axis,i)=>{const val=selected[prop][axis.toLowerCase()];const {row,input}=field(axis,val,prop==="rotation"?"0.05":"0.1");input.addEventListener("change",()=>{selected[prop][axis.toLowerCase()]=Number(input.value)||0;selected.updateMatrixWorld();markDirty();});group.append(row);});host.append(group);
+ }
+ const del=document.createElement("button");del.className="delete-button";del.textContent="Delete selected object";del.addEventListener("click",deleteSelected);host.append(del);
+}
+function deleteSelected(){if(!selected)return;scene.remove(selected);objects=objects.filter(o=>o!==selected);tracks.delete(selected.uuid);select(null);refreshOutliner();markDirty();pushHistory();toast("Object deleted");}
+function setTool(mode){if(mode==="select"){transform.detach();}else transform.setMode(mode);document.querySelectorAll(".tool[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===mode));}
+document.querySelectorAll(".tool[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+$("addCube").onclick=()=>addObject("Cube");$("addSphere").onclick=()=>addObject("Sphere");$("addCylinder").onclick=()=>addObject("Cylinder");
+$("quickAdd").onclick=()=>addObject("Cube");
+$("gridBtn").onclick=()=>{gridVisible=!gridVisible;grid.visible=gridVisible;$("gridBtn").style.color=gridVisible?"#cbd4df":"#778395";};
+$("resetViewBtn").onclick=()=>{camera.position.set(7,6,9);orbit.target.set(0,1,0);orbit.update();};
+$("frameAll").onclick=()=>{if(!objects.length)return;const box=new THREE.Box3();objects.forEach(o=>box.expandByObject(o));const center=box.getCenter(new THREE.Vector3());const size=box.getSize(new THREE.Vector3()).length();orbit.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(size*.65,size*.5,size*.75));camera.updateProjectionMatrix();};
+$("optimizeBtn").onclick=()=>toast(objects.length?objects.length+" meshes · "+objects.reduce((n,o)=>n+(o.geometry?.attributes.position?.count||0),0)+" vertices. Review polygon counts before Roblox upload.":"Add some objects before running a mesh check.");
+$("rigBtn").onclick=()=>toast("R6 / R15 character rigging is planned for a future build.");
+document.querySelectorAll(".panel-tab").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".panel-tab").forEach(b=>b.classList.toggle("active",b===btn));$("outlinerPanel").classList.toggle("hidden",btn.dataset.panel!=="outliner");$("propertiesPanel").classList.toggle("hidden",btn.dataset.panel!=="properties");});
+function pushHistory(){const state=serializeScene();history=history.slice(0,historyIndex+1);history.push(JSON.stringify(state));if(history.length>40)history.shift();historyIndex=history.length-1;}
+function restoreHistory(state){objects.forEach(o=>scene.remove(o));objects=[];select(null);for(const item of JSON.parse(state)){let o=addObject(item.kind||"Cube");o.name=item.name;o.position.fromArray(item.position);o.rotation.fromArray(item.rotation);o.scale.fromArray(item.scale);o.material.color.set("#"+item.color);}refreshOutliner();markDirty();}
+$("undoBtn").onclick=()=>{if(historyIndex>0){historyIndex--;restoreHistory(history[historyIndex]);toast("Undo");}};
+$("redoBtn").onclick=()=>{if(historyIndex<history.length-1){historyIndex++;restoreHistory(history[historyIndex]);toast("Redo");}};
+renderer.domElement.addEventListener("pointerdown",e=>{if(e.button!==0||transform.dragging)return;});
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+renderer.domElement.addEventListener("dblclick",e=>{const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(objects,false)[0];if(hit)select(hit.object);});
+function snapshot(o){return {p:o.position.toArray(),r:o.rotation.toArray(),s:o.scale.toArray()};}
+function addKeyframe(){if(!selected){toast("Select an object first");return;}const frames=tracks.get(selected.uuid)||[];const frame=Number($("frameSlider").value);const snap=snapshot(selected);const existing=frames.findIndex(k=>k.frame===frame);if(existing>=0)frames[existing]={frame,...snap};else frames.push({frame,...snap});frames.sort((a,b)=>a.frame-b.frame);tracks.set(selected.uuid,frames);$("trackCaption").textContent=selected.name+" · "+frames.length+" keyframe"+(frames.length===1?"":"s");toast("Keyframe added at frame "+frame);markDirty();}
+$("keyframeBtn").onclick=addKeyframe;
+function applyFrame(frame){for(const obj of objects){const frames=tracks.get(obj.uuid);if(!frames?.length)continue;let before=frames[0],after=frames[frames.length-1];for(let i=0;i<frames.length-1;i++){if(frame>=frames[i].frame&&frame<=frames[i+1].frame){before=frames[i];after=frames[i+1];break;}}let t=before===after?0:clamp((frame-before.frame)/(after.frame-before.frame),0,1);obj.position.fromArray(before.p).lerp(new THREE.Vector3(...after.p),t);obj.rotation.set(...before.r);obj.rotation.x=THREE.MathUtils.lerp(before.r[0],after.r[0],t);obj.rotation.y=THREE.MathUtils.lerp(before.r[1],after.r[1],t);obj.rotation.z=THREE.MathUtils.lerp(before.r[2],after.r[2],t);obj.scale.fromArray(before.s).lerp(new THREE.Vector3(...after.s),t);}if(selected)renderProperties();}
+function setFrame(v){playFrame=Number(v);$("frameSlider").value=playFrame;$("timeReadout").textContent=(playFrame/30).toFixed(2)+"s";applyFrame(playFrame);}
+$("frameSlider").oninput=e=>{playing=false;$("playBtn").textContent="▶";setFrame(e.target.value);};
+$("toStart").onclick=()=>setFrame(0);$("toEnd").onclick=()=>setFrame(60);
+$("playBtn").onclick=()=>{playing=!playing;if(playing){playStart=performance.now()-playFrame/30*1000;$("playBtn").textContent="Ⅱ";}else $("playBtn").textContent="▶";};
+function animate(now){requestAnimationFrame(animate);if(playing){let f=((now-playStart)/1000*30)%61;setFrame(Math.floor(f));}orbit.update();renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+$("exportBtn").onclick=async()=>{if(!objects.length){toast("Add objects before exporting");return;}const exporter=new GLTFExporter();try{const result=await exporter.parseAsync(scene,{binary:true,onlyVisible:true,trs:true});const blob=new Blob([result],{type:"model/gltf-binary"});download(blob,"roblender-scene.glb");toast("GLB exported · ready for your 3D workflow");}catch(err){console.error(err);toast("Export failed: "+err.message);}};
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
+$("fileInput").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{let root;if(file.name.toLowerCase().endsWith(".obj"))root=new OBJLoader().parse(await file.text());else root=(await new GLTFLoader().loadAsync(URL.createObjectURL(file))).scene;root.name=file.name.replace(/\.[^.]+$/,"");root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;objects.push(o);}});scene.add(root);select(root.isMesh?root:(root.children.find(o=>o.isMesh)||root));refreshOutliner();markDirty();toast("Imported "+file.name);}catch(err){toast("Could not import that file");console.error(err);}e.target.value="";});
+const importBtn=document.createElement("button");importBtn.className="soft-button";importBtn.textContent="Import";importBtn.onclick=()=>$("fileInput").click();document.querySelector(".viewport-actions").prepend(importBtn);
+window.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==="q")setTool("select");if(k==="w")setTool("translate");if(k==="e")setTool("rotate");if(k==="r")setTool("scale");if(k==="delete"||k==="backspace")deleteSelected();if(k==="f")$("frameAll").click();});
+window.addEventListener("beforeunload",()=>{if(dirty)localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));});
+refreshOutliner();pushHistory();
