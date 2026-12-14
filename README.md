@@ -1,61 +1,44 @@
 # Roblender
 
-A mobile-first, browser-based 3D creation studio for Roblox creators.
+A mobile-first 3D creation studio for Roblox creators.
 
-## Run it
+## Web version
 
-This is a static web app. Enable **GitHub Pages** in the repository settings (Deploy from branch: `main`, folder: `/ (root)`). Then open the published Pages URL.
+Open the published site: https://syh4x0rx.github.io/
 
-## Current prototype
+## Mobile app builds
 
-- Three.js 3D viewport with orbit, zoom and pan controls
-- Add cube, sphere and cylinder primitives
-- Select objects and edit position, rotation, scale, name and material color
-- Move, rotate and scale gizmos
-- Scene hierarchy, basic undo/redo, and grid toggle
-- Import OBJ and GLB/glTF files
-- Export the scene as GLB
-- Basic timeline with transform keyframes and playback
+Roblender now uses Capacitor to package the same editor as native Android and iOS apps. GitHub Actions builds both automatically when the mobile source changes, or manually from the Actions tab.
+
+1. Open the repository on GitHub.
+2. Open **Actions** → **Build Roblender mobile apps**.
+3. Choose **Run workflow** if a build has not started automatically.
+4. Wait for both jobs to finish.
+5. Open the completed workflow run and download its artifacts:
+   - **Roblender-Android-APK** — installable debug APK for Android testing.
+   - **Roblender-iOS-unsigned-IPA** — unsigned iOS package for build/testing purposes.
+
+**Important iPhone limitation:** the generated IPA is unsigned. iOS will not install it directly. A distributable/installable iPhone IPA must be signed with an Apple Developer signing certificate and a matching provisioning profile. Those private signing files are not included in this public repository. Once the owner configures Apple signing credentials as GitHub Actions secrets, the iOS workflow can be upgraded to produce an installable signed IPA. Do not commit certificates, private keys, or provisioning profiles to the repository.
+
+## Editor features
+
+- Three.js 3D viewport with orbit, zoom and pan
+- Cube, sphere and cylinder primitives
+- Object selection, transform gizmos, properties and colors
+- Scene hierarchy, undo/redo and grid toggle
+- OBJ and GLB/glTF import; GLB export
+- Basic transform keyframe timeline
 - Responsive mobile/tablet layout
 
-## Mobile / iPhone
+## AI / MCP
 
-- Responsive touch-first layout with a slide-up Scene / Properties panel
-- iOS standalone web-app metadata, home-screen icon, and service-worker shell cache
-- Local scene autosave and restore on the same browser/device
+Roblender uses a shared Cloudflare Worker MCP server. Each browser profile gets its own random scene-room code. Keep the room URL private because anyone with it can access that room.
 
-To install on iPhone: open the Pages site in Safari, tap Share, choose **Add to Home Screen**, enable **Open as Web App** if shown, then tap Add.
+## Technology
 
-## AI / MCP plugin connections
-
-Roblender uses one shared Cloudflare Worker MCP server for all visitors. The editor automatically creates a long random room code in each browser profile, so users share the server but their scenes are stored in separate Durable Object rooms.
-
-1. Open Roblender → AI / MCP.
-2. Tap **Enable scene bridge** (the shared server URL is already configured).
-3. Copy your generated MCP plugin URL.
-4. Add that URL as a custom remote MCP connector in ChatGPT or Claude. Gemini support depends on the specific Gemini product/surface.
-5. Keep Roblender open in the same browser profile while using the connector.
-
-Available tools: read scene, add cube/sphere/cylinder, update object transforms/name/color, delete object, and clear scene.
-
-**Important:** The room URL is a bearer secret. Anyone with it can read and modify that room, so do not share it publicly. The shared Worker is hosted under the Roblender maintainer's Cloudflare account; its availability and usage limits depend on that account. Users who prefer not to rely on the shared service can deploy their own Worker using [mcp-worker/README.md](./mcp-worker/README.md).
-
-## Planned next
-
-- R6/R15 rig creation and bone animation
-- Mesh editing (vertex/edge/face), sculpting and UV tools
-- Roblox-specific mesh validation and export presets
-- Project save/load and asset library
-- OAuth and multi-user permissions for MCP rooms
-
-## Security
-
-Never put provider API keys, MCP credentials, or private tokens in frontend code. Treat the generated room URL as a secret.
-
-## Tech
-
-- Three.js via CDN import map
-- Vanilla JavaScript, HTML and CSS
+- Three.js
+- Vite
+- Capacitor for Android and iOS packaging
 - Cloudflare Worker + Durable Objects for remote MCP
 
-This is an initial working editor prototype, not a complete Blender replacement.
+This is an early editor prototype, not a complete Blender replacement.
