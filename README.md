@@ -28,18 +28,17 @@ To install on iPhone: open the Pages site in Safari, tap Share, choose **Add to 
 
 ## AI / MCP plugin connections
 
-Roblender includes a remote MCP server implementation in `mcp-worker/` and a live scene bridge in the editor.
+Roblender uses one shared Cloudflare Worker MCP server for all visitors. The editor automatically creates a long random room code in each browser profile, so users share the server but their scenes are stored in separate Durable Object rooms.
 
-1. Deploy the Worker by following [mcp-worker/README.md](./mcp-worker/README.md).
-2. Open Roblender → AI / MCP.
-3. Paste your deployed Worker URL and select **Enable scene bridge**.
-4. Copy the generated MCP plugin URL.
-5. Add that URL as a custom remote MCP connector/plugin in ChatGPT or Claude. Use a Gemini product/surface that explicitly supports remote MCP; support differs across Gemini products.
-6. Keep the Roblender editor open in the same browser profile. AI tool changes sync into that scene.
+1. Open Roblender → AI / MCP.
+2. Tap **Enable scene bridge** (the shared server URL is already configured).
+3. Copy your generated MCP plugin URL.
+4. Add that URL as a custom remote MCP connector in ChatGPT or Claude. Gemini support depends on the specific Gemini product/surface.
+5. Keep Roblender open in the same browser profile while using the connector.
 
-Available AI tools: read scene, add cube/sphere/cylinder, update object transforms/name/color, delete object, and clear scene. The room code is a private bearer secret: anyone with the full endpoint can control that room. Keep it private. This initial version does not implement OAuth; the provider's connector authentication is separate.
+Available tools: read scene, add cube/sphere/cylinder, update object transforms/name/color, delete object, and clear scene.
 
-GitHub Pages remains the static frontend host. The Worker is the server-side MCP plugin endpoint and must be deployed separately once. See `MCP_SETUP.md` and `mcp-worker/README.md`.
+**Important:** The room URL is a bearer secret. Anyone with it can read and modify that room, so do not share it publicly. The shared Worker is hosted under the Roblender maintainer's Cloudflare account; its availability and usage limits depend on that account. Users who prefer not to rely on the shared service can deploy their own Worker using [mcp-worker/README.md](./mcp-worker/README.md).
 
 ## Planned next
 
