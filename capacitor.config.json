@@ -1,6 +1,6 @@
 {
-  "appId": "com.roblender.studio",
-  "appName": "Roblender",
+  "appId": "com.rucreator.studio",
+  "appName": "RuCreator",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
