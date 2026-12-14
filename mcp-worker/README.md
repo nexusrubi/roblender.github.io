@@ -1,8 +1,8 @@
 # Roblender MCP plugin server
 
-This is the public source for Roblender's remote MCP server. GitHub Pages hosts the editor; each creator deploys their own Worker and gets an isolated scene room.
+This is the public source for Roblender's remote MCP server. The public Roblender site uses one centrally hosted Worker and assigns each browser a separate random Durable Object room. Self-hosting remains available for users who want their own service.
 
-## Deploy your own public instance
+## Optional: deploy your own instance
 
 Open the [Roblender website](https://syh4x0rx.github.io/), choose **AI / MCP**, and tap **Deploy your free MCP server**. Or open the [Cloudflare deploy button](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyh4x0rx%2Froblender.github.io%2Ftree%2Fmain%2Fmcp-worker).
 
@@ -40,4 +40,4 @@ Changes are stored in a Durable Object and synchronized into the open Roblender 
 
 ## Security and limits
 
-This first version uses a long random room URL as a bearer capability instead of OAuth. Anyone who obtains it can access that room. Do not publish the URL or put AI-provider API keys in the editor. Each user should deploy their own Worker. GitHub Pages alone cannot run server-side MCP code.
+This first version uses a long random room URL as a bearer capability instead of OAuth. Anyone who obtains it can access that room. Do not publish the URL or put AI-provider API keys in the editor. For the shared public Roblender site, users do not need to deploy a Worker. The maintainer operates the shared service. Self-host only if you want your own independent endpoint. GitHub Pages alone cannot run server-side MCP code.
