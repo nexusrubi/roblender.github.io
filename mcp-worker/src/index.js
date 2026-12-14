@@ -1,5 +1,5 @@
 const cors = {
-  "Access-Control-Allow-Origin": "https://syh4x0rx.github.io",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id",
   "Access-Control-Expose-Headers": "Mcp-Session-Id",
