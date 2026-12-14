@@ -9,7 +9,7 @@ on:
       - "index.html"
       - "styles.css"
       - "package.json"
-      - "capacitor.config.ts"
+      - "capacitor.config.json"
       - "vite.config.js"
       - "scripts/**"
       - ".github/workflows/mobile-builds.yml"
