@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build && node scripts/copy-static.mjs",
-    "cap:sync": "cap sync"
+    "cap:sync": "cap sync",
+    "build:mobile": "npm run build"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3",
