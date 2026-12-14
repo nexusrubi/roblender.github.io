@@ -18,6 +18,20 @@ This is a static web app. Enable **GitHub Pages** in the repository settings (De
 - Basic timeline with transform keyframes and playback
 - Responsive mobile/tablet layout
 
+## Mobile / iPhone
+
+- Responsive touch-first layout with a slide-up Scene / Properties panel
+- iOS standalone web-app metadata, home-screen icon, and service-worker shell cache
+- Local scene autosave and restore on the same browser/device
+
+To install on iPhone: open the Pages site in Safari, tap Share, choose **Add to Home Screen**, enable **Open as Web App** if shown, then tap Add. Reopen it from the new home-screen icon. The editor adapts to standalone mode and safe areas. The Three.js engine and pixel font still need an internet connection on first load.
+
+## AI / MCP connections
+
+The top-bar **AI / MCP** button opens the connector panel. Paste an HTTPS MCP Streamable HTTP endpoint, connect, inspect the server's tools, enter JSON arguments, and run tools. The endpoint is saved locally in this browser.
+
+**Important:** GitHub Pages only hosts static files; it cannot run an MCP server. ChatGPT, Claude and Gemini are AI clients/providers, not MCP endpoint URLs. To connect them, you must deploy or use an MCP server/bridge that exposes the tools you want, supports the MCP Streamable HTTP transport, and allows this site's origin through CORS. Keep provider API keys and credentials on that server—never in this website. See `MCP_SETUP.md`.
+
 ## Planned next
 
 - R6/R15 rig creation and bone animation
