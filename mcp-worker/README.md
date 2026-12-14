@@ -1,49 +1,43 @@
 # Roblender MCP plugin server
 
-This folder contains the actual remote MCP server. It runs as a Cloudflare Worker with one Durable Object per private room code. It is separate from GitHub Pages because Pages cannot execute server-side MCP requests.
+This is the public source for Roblender's remote MCP server. GitHub Pages hosts the editor; each creator deploys their own Worker and gets an isolated scene room.
 
-## Deploy once
+## Deploy your own public instance
 
-1. Create/sign in to a Cloudflare account.
-2. Install Wrangler locally: `npm install -g wrangler`.
-3. From this folder run `wrangler login`.
-4. Run `wrangler deploy`.
-5. Copy the deployed Worker URL, for example `https://roblender-mcp.<your-subdomain>.workers.dev`.
+Open the [Roblender website](https://syh4x0rx.github.io/), choose **AI / MCP**, and tap **Deploy your free MCP server**. Or open the [Cloudflare deploy button](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyh4x0rx%2Froblender.github.io%2Ftree%2Fmain%2Fmcp-worker).
 
-The Worker exposes:
-- `POST /mcp/{room-code}` — remote MCP Streamable HTTP endpoint for ChatGPT/Claude-compatible custom connectors.
-- `GET /bridge/state?room={room-code}` and `POST /bridge/snapshot?room={room-code}` — private editor bridge endpoints.
+Cloudflare asks you to sign in, authorize deployment, and choose your Workers subdomain. This deploys a separate copy into your own Cloudflare account. No maintainer API token, GitHub secret, or access to the Roblender owner's Cloudflare account is required.
 
-## Connect AI plugins
+After deployment, copy your Worker `workers.dev` URL. In Roblender → AI / MCP, paste it into **Your deployed Cloudflare Worker URL**, tap **Enable scene bridge**, and copy the generated MCP plugin URL.
 
-Open Roblender → AI / MCP → copy the room's MCP URL. Add that URL as a custom MCP server / connector in the AI client that supports remote MCP:
-- ChatGPT: Plugins → Add custom MCP server.
-- Claude: Customize → Connectors → Add custom connector (remote MCP).
-- Gemini: use a Gemini surface that explicitly supports remote MCP; Gemini app availability varies by product and account.
+Command-line deployment is also supported:
 
-The room code is a bearer secret: anyone with the full MCP URL can read and modify that room. Keep it private and regenerate it if shared accidentally. Do not put model-provider API keys in Roblender. The AI provider connects to this MCP server using its own connector flow; this Worker does not proxy model APIs or collect provider credentials.
+```sh
+npm install -g wrangler
+cd mcp-worker
+wrangler login
+wrangler deploy
+```
 
-## Available tools
+## Add the MCP plugin to an AI client
 
-- `roblender_get_scene`
-- `roblender_add_object`
-- `roblender_update_object`
-- `roblender_delete_object`
-- `roblender_clear_scene`
+Use the generated URL as a remote MCP server / custom connector in a client that supports remote MCP:
+- ChatGPT: use its custom MCP connector / developer-mode connection flow, if enabled for your workspace or plan.
+- Claude: use Customize → Connectors → Add custom connector and follow the remote MCP setup.
+- Gemini: only Gemini products and surfaces that explicitly offer remote MCP support can connect; support differs by product.
 
-Tool changes are stored in the Durable Object and synchronized into the open Roblender editor. Keep the editor open in the same browser profile and use the same room URL.
+The room code is a bearer secret. Anyone with the full URL can control that scene. Keep it private.
 
-## Security and limitations
+## Tools
 
-The room code is intentionally a long random capability URL instead of a shared API key. Treat it like a password. This initial bridge does not implement OAuth or multi-user collaboration. The AI provider's own connector authentication is separate from the room capability. Use only trusted clients and rotate the room URL if exposed.
+- `roblender_get_scene` — inspect the current scene.
+- `roblender_add_object` — create a cube, sphere, or cylinder.
+- `roblender_update_object` — update an object's name, position, rotation, scale, or color.
+- `roblender_delete_object` — delete one object.
+- `roblender_clear_scene` — clear the scene.
 
-## Optional: automatic deploy from GitHub
+Changes are stored in a Durable Object and synchronized into the open Roblender editor. Keep the editor open in the same browser profile and use the same room URL.
 
-This repository includes a GitHub Actions workflow at `.github/workflows/deploy-mcp.yml`. To enable automatic deployment whenever the Worker changes:
+## Security and limits
 
-1. In Cloudflare, create an API token with Workers Scripts edit and Durable Objects permissions for the account.
-2. In the GitHub repository, open Settings → Secrets and variables → Actions.
-3. Add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. Run the **Deploy Roblender MCP server** workflow once from Actions, or push a change under `mcp-worker/`.
-
-The Worker deploys to the `workers.dev` hostname associated with your Cloudflare account. Then paste that Worker base URL into Roblender's AI / MCP panel.
+This first version uses a long random room URL as a bearer capability instead of OAuth. Anyone who obtains it can access that room. Do not publish the URL or put AI-provider API keys in the editor. Each user should deploy their own Worker. GitHub Pages alone cannot run server-side MCP code.
