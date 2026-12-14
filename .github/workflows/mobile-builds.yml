@@ -1,0 +1,91 @@
+name: Build Roblender mobile apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "package.json"
+      - "capacitor.config.ts"
+      - "vite.config.js"
+      - "scripts/**"
+      - ".github/workflows/mobile-builds.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web app
+        run: |
+          npm install
+          npm run build
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Publish APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Roblender-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  ios-ipa:
+    name: iOS IPA (unsigned)
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web app
+        run: |
+          npm install
+          npm run build
+      - name: Generate iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Build iOS app without signing
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-derived \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios-derived/Build/Products/Release-iphoneos/App.app build/ipa/Payload/Roblender.app
+          cd build/ipa
+          zip -qr Roblender-unsigned.ipa Payload
+      - name: Publish unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Roblender-iOS-unsigned-IPA
+          path: build/ipa/Roblender-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
