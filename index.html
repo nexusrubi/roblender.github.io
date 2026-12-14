@@ -107,7 +107,8 @@
           <input id="mcpRoomCode" class="mcp-input" readonly>
           <label class="mcp-label" for="mcpPluginEndpoint">MCP plugin URL — paste this into ChatGPT / Claude</label>
           <input id="mcpPluginEndpoint" class="mcp-input" readonly value="Deploy Worker and enter its URL above">
-          <div class="mcp-actions"><button class="primary-button" id="mcpEnableBridgeBtn">Enable scene bridge</button><button class="soft-button" id="mcpCopyEndpointBtn">Copy plugin URL</button></div>
+          <div class="mcp-actions"><button class="primary-button" id="mcpEnableBridgeBtn">Connect scene bridge</button><button class="soft-button" id="mcpCopyEndpointBtn">Copy plugin URL</button></div>
+          <div class="mcp-status" id="mcpBridgeStatus" role="status" aria-live="polite">Connecting to shared Roblender server…</div>
           <p class="mcp-foot">AI tools: get scene, add object, update object, delete object, clear scene. Your room URL is private: anyone with it can control that room. The shared server is hosted by the Roblender maintainer.</p>
         </div>
         <details class="mcp-advanced"><summary>Connect to another MCP server from inside Roblender</summary>
