@@ -73,8 +73,9 @@ function renderProperties(){
  const del=document.createElement("button");del.className="delete-button";del.textContent="Delete selected object";del.addEventListener("click",deleteSelected);host.append(del);
 }
 function deleteSelected(){if(!selected)return;scene.remove(selected);objects=objects.filter(o=>o!==selected);tracks.delete(selected.uuid);select(null);refreshOutliner();markDirty();pushHistory();toast("Object deleted");}
-function setTool(mode){if(mode==="select"){transform.detach();}else transform.setMode(mode);document.querySelectorAll(".tool[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===mode));}
+function setTool(mode){if(mode==="select"){transform.detach();}else transform.setMode(mode==="move"?"translate":mode);document.querySelectorAll(".tool[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===mode));}
 document.querySelectorAll(".tool[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+$("mobilePanelBtn").onclick=()=>document.querySelector(".inspector").classList.toggle("mobile-open");
 $("addCube").onclick=()=>addObject("Cube");$("addSphere").onclick=()=>addObject("Sphere");$("addCylinder").onclick=()=>addObject("Cylinder");
 $("quickAdd").onclick=()=>addObject("Cube");
 $("gridBtn").onclick=()=>{gridVisible=!gridVisible;grid.visible=gridVisible;$("gridBtn").style.color=gridVisible?"#cbd4df":"#778395";};
@@ -106,4 +107,42 @@ $("fileInput").addEventListener("change",async e=>{const file=e.target.files[0];
 const importBtn=document.createElement("button");importBtn.className="soft-button";importBtn.textContent="Import";importBtn.onclick=()=>$("fileInput").click();document.querySelector(".viewport-actions").prepend(importBtn);
 window.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==="q")setTool("select");if(k==="w")setTool("translate");if(k==="e")setTool("rotate");if(k==="r")setTool("scale");if(k==="delete"||k==="backspace")deleteSelected();if(k==="f")$("frameAll").click();});
 window.addEventListener("beforeunload",()=>{if(dirty)localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));});
-refreshOutliner();pushHistory();
+refreshOutliner();
+try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
+
+/* MCP Streamable HTTP connector */
+const mcpOverlay=$("mcpOverlay"),mcpStatus=$("mcpStatus"),mcpTools=$("mcpTools");
+let mcpSession=null;
+function setMcpStatus(message,state=""){mcpStatus.textContent=message;mcpStatus.dataset.state=state;}
+function showMcp(){mcpOverlay.classList.add("open");mcpOverlay.setAttribute("aria-hidden","false");$("mcpEndpoint").value=localStorage.getItem("roblender:mcpEndpoint")||"";}
+function hideMcp(){mcpOverlay.classList.remove("open");mcpOverlay.setAttribute("aria-hidden","true");}
+$("mcpOpenBtn").onclick=showMcp;$("mcpCloseBtn").onclick=hideMcp;
+mcpOverlay.addEventListener("click",e=>{if(e.target===mcpOverlay)hideMcp();});
+$("mcpDisconnectBtn").onclick=()=>{mcpSession=null;localStorage.removeItem("roblender:mcpEndpoint");$("mcpEndpoint").value="";mcpTools.innerHTML='<div class="mcp-empty">Disconnected. No server tools are loaded.</div>';setMcpStatus("Disconnected");};
+function parseMcpResponse(raw){const t=raw.trim();if(t.startsWith("data:")){const line=t.split("\n").filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).filter(Boolean).pop();return line?JSON.parse(line):{};}try{return JSON.parse(t);}catch{return {};}}
+async function mcpPost(payload){
+ const endpoint=$("mcpEndpoint").value.trim(),headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream"};
+ if(mcpSession)headers["Mcp-Session-Id"]=mcpSession;
+ const response=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify(payload)});
+ const sid=response.headers.get("Mcp-Session-Id");if(sid)mcpSession=sid;
+ const body=await response.text();
+ if(!response.ok)throw new Error("HTTP "+response.status+(body?": "+body.slice(0,160):""));
+ return body?parseMcpResponse(body):{};
+}
+$("mcpConnectBtn").onclick=async()=>{
+ const endpoint=$("mcpEndpoint").value.trim();
+ if(!endpoint.startsWith("https://")){setMcpStatus("Enter a valid HTTPS MCP endpoint.","error");return;}
+ $("mcpConnectBtn").disabled=true;setMcpStatus("Connecting…");
+ try{
+  localStorage.setItem("roblender:mcpEndpoint",endpoint);
+  const init=await mcpPost({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2024-11-05",capabilities:{},clientInfo:{name:"Roblender",version:"1.0.0"}}});
+  if(init.error)throw new Error(init.error.message||"Initialization failed");
+  await mcpPost({jsonrpc:"2.0",method:"notifications/initialized",params:{}});
+  const listed=await mcpPost({jsonrpc:"2.0",id:2,method:"tools/list",params:{}});
+  const tools=listed.result?.tools||[];setMcpStatus("Connected · "+tools.length+" tools available","ok");mcpTools.innerHTML="";
+  if(!tools.length)mcpTools.innerHTML='<div class="mcp-empty">Connected, but this server published no tools.</div>';
+  for(const tool of tools){const card=document.createElement("article");card.className="mcp-tool";const title=document.createElement("b");title.textContent=tool.name||"Unnamed tool";const desc=document.createElement("p");desc.textContent=tool.description||"No description provided.";card.append(title,desc);mcpTools.append(card);}
+ }catch(err){mcpSession=null;setMcpStatus("Could not connect: "+err.message,"error");mcpTools.innerHTML='<div class="mcp-empty">Check the endpoint, server logs and CORS settings. Roblender requires an MCP Streamable HTTP endpoint.</div>';console.error(err);}
+ finally{$("mcpConnectBtn").disabled=false;}
+};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("PWA worker registration failed",err)));
