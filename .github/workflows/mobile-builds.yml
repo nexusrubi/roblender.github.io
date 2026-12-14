@@ -1,4 +1,4 @@
-name: Build Roblender mobile apps
+name: Build RuCreator mobile apps
 
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
       - name: Publish APK
         uses: actions/upload-artifact@v4
         with:
-          name: Roblender-Android-APK
+          name: RuCreator-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -84,13 +84,13 @@ jobs:
       - name: Package unsigned IPA
         run: |
           mkdir -p build/ipa/Payload
-          cp -R build/ios-derived/Build/Products/Release-iphoneos/App.app build/ipa/Payload/Roblender.app
+          cp -R build/ios-derived/Build/Products/Release-iphoneos/App.app build/ipa/Payload/RuCreator.app
           cd build/ipa
-          zip -qr Roblender-unsigned.ipa Payload
+          zip -qr RuCreator-unsigned.ipa Payload
       - name: Publish unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Roblender-iOS-unsigned-IPA
-          path: build/ipa/Roblender-unsigned.ipa
+          name: RuCreator-iOS-unsigned-IPA
+          path: build/ipa/RuCreator-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
