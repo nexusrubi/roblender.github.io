@@ -111,7 +111,9 @@ refreshOutliner();
 try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.id)o.userData.bridgeId=item.id;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
 
 /* Roblender hosted MCP plugin bridge */
-let bridgeBaseUrl=localStorage.getItem("roblender:mcpWorkerUrl")||"";
+const SHARED_MCP_WORKER_URL="https://312ab967-roblender-mcpz.roblenderstudio.workers.dev";
+let bridgeBaseUrl=SHARED_MCP_WORKER_URL;
+localStorage.setItem("roblender:mcpWorkerUrl",SHARED_MCP_WORKER_URL);
 let bridgeRoom=localStorage.getItem("roblender:mcpRoom")||crypto.randomUUID().replaceAll("-","");
 let bridgeRevision=0,bridgePollTimer=null,bridgePushTimer=null,bridgeApplying=false;
 function pluginMcpUrl(){return bridgeBaseUrl.replace(/\/$/,"")+"/mcp/"+bridgeRoom;}
