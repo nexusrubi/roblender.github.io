@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#090a0c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Roblender">
-  <meta name="description" content="Roblender — a mobile-first 3D creation studio for Roblox creators.">
-  <title>Roblender — 3D Studio</title>
+  <meta name="apple-mobile-web-app-title" content="RuCreator">
+  <meta name="description" content="RuCreator — a mobile-first 3D creation studio for Roblox creators.">
+  <title>RuCreator — 3D Studio</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Roblender home"><span class="brand-mark">R</span><span>rob<span class="brand-accent">lender</span></span></a>
+      <a class="brand" href="./" aria-label="RuCreator home"><span class="brand-mark">R</span><span>rob<span class="brand-accent">lender</span></span></a>
       <div class="project-name"><span class="status-dot"></span><span id="projectName">Untitled project</span><span class="saved-label" id="saveState">Ready</span></div>
       <div class="top-actions">
         <button class="icon-button" id="undoBtn" title="Undo" aria-label="Undo">↶</button>
@@ -42,20 +42,20 @@
 
       <section class="viewport-wrap">
         <div class="viewport-head">
-          <div class="view-label"><span class="live-dot"></span> 3D VIEWPORT <span class="view-chip">PERSPECTIVE</span></div>
+          <div class="view-label"><span class="live-dot"></span> 3D WORKSPACE <span class="view-chip">PERSPECTIVE</span></div>
           <div class="viewport-actions">
             <button class="soft-button" id="gridBtn">▦ Grid</button>
             <button class="soft-button" id="resetViewBtn">Reset view</button>
           </div>
         </div>
         <div id="viewport" class="viewport">
-          <div class="viewport-hint" id="viewportHint"><b>Welcome to Roblender</b><span>Add a shape to start creating.</span></div>
+          <div class="viewport-hint" id="viewportHint"><b>Welcome to RuCreator</b><span>Add a shape to start creating.</span></div>
           <div class="axis-widget"><span class="axis-y">Y</span><span class="axis-x">X</span><span class="axis-z">Z</span></div>
           <div class="viewport-footer"><span id="objectCount">0 objects</span><span>Orbit: drag · Zoom: pinch/scroll · Pan: right-drag</span></div>
         </div>
         <section class="timeline">
           <div class="timeline-top">
-            <div class="timeline-title"><span class="timeline-icon">▥</span> Animation <span class="beta-tag">BETA</span></div>
+            <div class="timeline-title"><span class="timeline-icon">▥</span> Animation Editor <span class="beta-tag">BETA</span></div>
             <div class="timeline-controls">
               <button class="transport" id="toStart" title="Go to start">|◀</button>
               <button class="transport play" id="playBtn" title="Play">▶</button>
@@ -93,22 +93,22 @@
 
     <section class="mcp-overlay" id="mcpOverlay" aria-hidden="true">
       <div class="mcp-dialog" role="dialog" aria-modal="true" aria-labelledby="mcpTitle">
-        <div class="mcp-header"><div><p class="eyebrow">ROBLENDER CONNECT</p><h2 id="mcpTitle">AI & MCP Hub</h2></div><button class="icon-button" id="mcpCloseBtn" aria-label="Close">×</button></div>
-        <p class="mcp-intro">Roblender uses one shared MCP server for everyone. Each browser automatically receives a separate private scene room; copy your room-specific plugin URL into an AI client that supports remote MCP.</p>
+        <div class="mcp-header"><div><p class="eyebrow">ROBLENDER CONNECT</p><h2 id="mcpTitle">AI Connectors & MCP Hub</h2></div><button class="icon-button" id="mcpCloseBtn" aria-label="Close">×</button></div>
+        <p class="mcp-intro">RuCreator uses one shared MCP server for everyone. Each browser automatically receives a separate private scene room; copy your room-specific plugin URL into an AI client that supports remote MCP.</p>
         <div class="mcp-plugin-box">
           <div class="mcp-plugin-title">SHARED ROBLENDER PLUGIN SERVER</div>
           <p class="mcp-foot">Connected automatically. Everyone uses the same hosted server, but each browser gets its own randomly generated scene room.</p>
-          <label class="mcp-label" for="mcpWorkerUrl">Roblender MCP server</label>
-          <input id="mcpWorkerUrl" class="mcp-input" type="url" readonly value="https://312ab967-roblender-mcpz.roblenderstudio.workers.dev">
+          <label class="mcp-label" for="mcpWorkerUrl">RuCreator MCP server</label>
+          <input id="mcpWorkerUrl" class="mcp-input" type="url" readonly value="https://312ab967-rucreator-mcpz.rucreatorstudio.workers.dev">
           <label class="mcp-label" for="mcpRoomCode">Private scene room code</label>
           <input id="mcpRoomCode" class="mcp-input" readonly>
-          <label class="mcp-label" for="mcpPluginEndpoint">MCP plugin URL — paste this into ChatGPT / Claude</label>
+          <label class="mcp-label" for="mcpPluginEndpoint">MCP plugin URL — paste this into ChatGPT / Claude / Gemini</label>
           <input id="mcpPluginEndpoint" class="mcp-input" readonly value="Deploy Worker and enter its URL above">
           <div class="mcp-actions"><button class="primary-button" id="mcpEnableBridgeBtn">Connect scene bridge</button><button class="soft-button" id="mcpCopyEndpointBtn">Copy plugin URL</button></div>
-          <div class="mcp-status" id="mcpBridgeStatus" role="status" aria-live="polite">Connecting to shared Roblender server…</div>
-          <p class="mcp-foot">AI tools: get scene, add object, update object, delete object, clear scene. Your room URL is private: anyone with it can control that room. The shared server is hosted by the Roblender maintainer.</p>
+          <div class="mcp-status" id="mcpBridgeStatus" role="status" aria-live="polite">Connecting to shared RuCreator server…</div>
+          <p class="mcp-foot">AI tools: get scene, add object, update object, delete object, clear scene. Your room URL is private: anyone with it can control that room. The shared server is hosted by the RuCreator maintainer.</p>
         </div>
-        <details class="mcp-advanced"><summary>Connect to another MCP server from inside Roblender</summary>
+        <details class="mcp-advanced"><summary>Connect to another MCP server from inside RuCreator</summary>
         <label class="mcp-label" for="mcpEndpoint">External MCP server endpoint</label>
         <input id="mcpEndpoint" class="mcp-input" type="url" inputmode="url" placeholder="https://your-server.example.com/mcp" autocomplete="url">
         <div class="mcp-actions"><button class="primary-button" id="mcpConnectBtn">Connect server</button><button class="soft-button" id="mcpDisconnectBtn">Disconnect</button></div>
