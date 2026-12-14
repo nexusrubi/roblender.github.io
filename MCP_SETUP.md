@@ -1,38 +1,52 @@
-# Roblender MCP setup
+# Roblender MCP plugin setup
 
-## What the AI / MCP button does
+Roblender now includes a remote MCP server in `mcp-worker/`. GitHub Pages hosts the editor; Cloudflare Workers hosts the MCP server. The two communicate through a per-room Durable Object.
 
-Roblender's AI / MCP panel is an MCP Streamable HTTP client. It sends the MCP initialize handshake, requests `tools/list`, and lets you submit JSON arguments to `tools/call`. It does not contain or host a private MCP server.
+## 1. Deploy the MCP server once
 
-## Why you need a server URL
+Follow [mcp-worker/README.md](./mcp-worker/README.md). In short:
 
-GitHub Pages serves static HTML, CSS and JavaScript. It cannot run a persistent MCP server or safely store provider secrets. ChatGPT, Claude and Gemini are clients or AI providers; they are not interchangeable MCP server URLs.
+```sh
+npm install -g wrangler
+cd mcp-worker
+wrangler login
+wrangler deploy
+```
 
-You need an HTTPS MCP endpoint from one of these sources:
-- An MCP server you already host.
-- A hosted MCP gateway/provider that exposes the exact tools you want.
-- Your own small backend/worker that bridges Roblender tools to model providers.
+Cloudflare prints a Worker URL similar to `https://roblender-mcp.your-subdomain.workers.dev`.
 
-The endpoint must support the MCP **Streamable HTTP** transport and allow browser requests from `https://syh4x0rx.github.io` via CORS. It should return the standard MCP JSON-RPC initialize and tools/list responses. Authentication/OAuth requirements depend on the server; this basic browser panel does not implement OAuth login.
+## 2. Enable the scene bridge
 
-## Connect
+1. Open [Roblender](https://syh4x0rx.github.io/).
+2. Open **AI / MCP**.
+3. Paste the deployed Worker URL into **Your deployed Cloudflare Worker URL**.
+4. Tap **Enable scene bridge**.
+5. Copy the generated **MCP plugin URL**.
 
-1. Deploy or obtain an MCP Streamable HTTP server endpoint over HTTPS.
-2. Configure its CORS allow-origin to `https://syh4x0rx.github.io` (and allow POST, OPTIONS, Content-Type, Accept, and MCP session headers as required by your server).
-3. Open Roblender and tap **AI / MCP** in the top bar.
-4. Paste the endpoint ending in the path your server documents (often `/mcp`).
-5. Tap **Connect server**. The panel should show the discovered tools.
-6. Expand a tool, enter its arguments as JSON, and tap **Run tool**.
+Keep the editor open. It polls the Worker for remote changes and synchronizes them into the 3D scene.
 
-If it fails, check that the endpoint is public HTTPS, the MCP transport is Streamable HTTP, CORS is enabled, and the server accepts the initialize handshake. A normal REST API URL, an AI chat website URL, or a local-only `localhost` address will not work from the public Pages site.
+## 3. Add Roblender as an AI plugin / connector
+
+- **ChatGPT:** open Plugins, choose Add custom MCP server, and paste the generated MCP plugin URL. Complete any connection flow shown by ChatGPT.
+- **Claude:** open Customize → Connectors → Add custom connector, choose remote MCP, and paste the generated URL. Complete any required authorization flow.
+- **Gemini:** connect from a Gemini product/surface that explicitly supports remote MCP. Gemini app and developer-tool support is not uniform, so use the MCP integration flow provided by the specific Gemini product.
+
+The plugin endpoint is `https://YOUR-WORKER/mcp/YOUR-ROOM-CODE`.
+
+## Tools exposed to the AI
+
+- `roblender_get_scene` — inspect the current scene.
+- `roblender_add_object` — create a cube, sphere, or cylinder.
+- `roblender_update_object` — edit name, position, rotation, scale, or color.
+- `roblender_delete_object` — remove one object.
+- `roblender_clear_scene` — clear the scene.
+
+Changes made by those tools are synchronized into the open Roblender editor.
 
 ## Security
 
-- Do not put OpenAI, Anthropic, Google, or other provider API keys in `app.js`, HTML, query strings, or browser storage.
-- Store secrets on the MCP backend using its secret manager/environment variables.
-- Only connect to endpoints you trust. A tool call can perform actions on the server's behalf.
-- The endpoint URL is stored in this browser's local storage so it can be reused; disconnect removes it.
+The room code is a long random capability secret. Anyone who obtains the full MCP URL can read and modify that scene. Treat it like a password, do not post it publicly, and regenerate it if exposed. This first version does not implement OAuth or multi-user permissions. Do not put OpenAI, Anthropic, or Google API keys in the editor; those credentials are not needed for an AI client to connect to this MCP server.
 
-## Current boundary
+## Important deployment boundary
 
-This repository provides the static editor and MCP client panel. It does **not** provision a hosted MCP backend, authenticate to ChatGPT/Claude/Gemini accounts, or automatically make model providers available as tools. Those require a separately deployed and configured MCP server/bridge.
+The MCP server is implemented in this repository, but it is not live until you deploy the Worker to your Cloudflare account. I cannot deploy it to your Cloudflare account without access/authorization to that account. GitHub Pages alone cannot execute this backend.
