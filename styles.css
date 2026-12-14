@@ -82,3 +82,69 @@ button:focus-visible,input:focus-visible{outline:2px solid #e2e5e6;outline-offse
   .viewport-hint b{font-size:10px}
   .panel-heading h2{font-size:9px}
 }
+
+/* Mobile + installed iOS app layout */
+html{height:100%;background:#090a0c}
+body{min-height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,.tool,.object-row{touch-action:manipulation}
+.field-row input[type=number],.field-row input[type=text],.mcp-input{font-size:16px}
+@media(max-width:800px){
+ .app-shell{height:100dvh;height:100svh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ .topbar{height:54px;min-height:54px;padding:0 9px;gap:7px}
+ .brand{font-size:12px;gap:6px}.brand-mark{width:25px;height:25px}
+ .project-name{max-width:85px;font-size:9px;gap:5px}
+ .top-actions{gap:4px}.top-actions .icon-button{display:none}
+ .top-actions .soft-button{font-size:9px;padding:5px 7px;min-height:36px}
+ .top-actions .primary-button{font-size:9px;padding:6px 8px;min-height:36px}
+ .workspace{position:relative;display:block;min-height:0;flex:1}
+ .viewport-wrap{height:100%;padding-top:96px;min-height:0}
+ .viewport{min-height:0;flex:1}
+ .viewport-head{height:39px;position:absolute;top:57px;left:0;right:0;z-index:1;background:#171a1cee}
+ .viewport-actions .soft-button{min-height:32px;padding:5px 7px}
+ .timeline{height:126px;min-height:126px;padding:0 8px 5px}
+ .timeline-top{height:48px;gap:5px;flex-wrap:nowrap}
+ .timeline-title{font-size:9px;white-space:nowrap}.timeline-controls{gap:3px}
+ .transport{width:32px;height:32px;min-height:32px}
+ .time-readout{font-size:9px}.keyframe-button{font-size:9px;white-space:nowrap;min-height:34px}
+ .timeline-track{padding-top:7px}
+ .tool-rail{position:absolute;z-index:3;top:0;left:0;right:0;height:54px;width:100%;padding:4px 7px;display:flex;flex-direction:row;justify-content:flex-start;gap:4px;border-right:0;border-bottom:1px solid #3a3f42;background:#111315;overflow-x:auto;overscroll-behavior-x:contain}
+ .tool{flex:0 0 48px;width:48px;min-width:48px;min-height:44px;height:44px;gap:1px}
+ .tool>span{font-size:17px;line-height:19px}.tool small{font-size:8px}
+ .rail-divider{width:1px;height:32px;flex:0 0 1px;margin:6px 3px}
+ .rail-spacer{display:none}
+ .inspector{position:absolute;z-index:5;left:0;right:0;bottom:0;top:auto;width:100%;height:min(66%,560px);border:1px solid #555b5e;border-bottom:0;border-radius:8px 8px 0 0;box-shadow:0 -12px 35px #0009;transform:translateY(105%);transition:transform .22s ease}
+ .inspector.mobile-open{transform:translateY(0)}
+ .panel-tabs{height:48px;flex:0 0 48px;justify-content:center;gap:35px}
+ .panel-tab{font-size:10px;min-width:75px}
+ .panel-content{padding:13px 15px 18px}
+ .mcp-dialog{width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - 10px);border-radius:8px 8px 0 0;margin-top:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+ .mcp-overlay{padding:0;align-items:flex-end}
+}
+@media(max-width:390px){
+ .project-name{max-width:65px}.saved-label{display:none}
+ .top-actions .soft-button{padding:5px 6px;font-size:8px}
+ .top-actions .primary-button{padding:6px 7px;font-size:8px}
+ .timeline-title{font-size:8px}.beta-tag{display:none}
+ .keyframe-button{font-size:8px;padding:5px}
+}
+@media(display-mode:standalone){body{background:#090a0c}.app-shell{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}.topbar{background:#0d0f10}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* MCP connection dialog */
+.mcp-overlay{position:fixed;inset:0;z-index:20;background:#000b;display:none;align-items:center;justify-content:center;padding:18px}
+.mcp-overlay.open{display:flex}
+.mcp-dialog{width:min(560px,100%);max-height:90dvh;overflow:auto;background:#151719;border:1px solid #62696d;border-radius:4px;padding:20px;box-shadow:0 18px 70px #000b}
+.mcp-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mcp-header h2{font:700 15px 'Silkscreen',monospace;margin:5px 0 0}
+.eyebrow{font:9px 'Silkscreen',monospace;color:#aeb4b7;margin:0}
+.mcp-intro,.mcp-foot{font:11px/1.7 ui-monospace,monospace;color:#c1c6c8}
+.mcp-label{display:block;font:10px 'Silkscreen',monospace;margin:18px 0 8px}
+.mcp-input{width:100%;min-height:46px;padding:10px 12px;background:#090a0c;border:1px solid #62696d;border-radius:2px;color:#fff;font:14px ui-monospace,monospace}
+.mcp-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.mcp-actions button{min-height:42px}
+.mcp-status{margin:14px 0;padding:10px;background:#252a2d;border:1px solid #555b5e;color:#e5e8e9;font:11px ui-monospace,monospace;overflow-wrap:anywhere}
+.mcp-status[data-state=ok]{border-color:#8a9c8f}.mcp-status[data-state=error]{border-color:#b47777;color:#ffc2c2}
+.mcp-tools{display:grid;gap:8px}
+.mcp-tool{padding:10px;border:1px solid #444a4d;background:#1c2022}
+.mcp-tool b{font:10px 'Silkscreen',monospace;overflow-wrap:anywhere}
+.mcp-tool p,.mcp-empty{font:11px/1.5 ui-monospace,monospace;color:#aeb4b7;margin:6px 0 0;overflow-wrap:anywhere}
+.mcp-foot{margin-top:16px;padding-top:12px;border-top:1px solid #3a3f42;font-size:10px}
