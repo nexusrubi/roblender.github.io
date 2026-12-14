@@ -112,7 +112,7 @@ try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null"
 
 /* MCP Streamable HTTP connector */
 const mcpOverlay=$("mcpOverlay"),mcpStatus=$("mcpStatus"),mcpTools=$("mcpTools");
-let mcpSession=null;
+let mcpSession=null,mcpRequestCounter=10;
 function setMcpStatus(message,state=""){mcpStatus.textContent=message;mcpStatus.dataset.state=state;}
 function showMcp(){mcpOverlay.classList.add("open");mcpOverlay.setAttribute("aria-hidden","false");$("mcpEndpoint").value=localStorage.getItem("roblender:mcpEndpoint")||"";}
 function hideMcp(){mcpOverlay.classList.remove("open");mcpOverlay.setAttribute("aria-hidden","true");}
@@ -141,7 +141,16 @@ $("mcpConnectBtn").onclick=async()=>{
   const listed=await mcpPost({jsonrpc:"2.0",id:2,method:"tools/list",params:{}});
   const tools=listed.result?.tools||[];setMcpStatus("Connected · "+tools.length+" tools available","ok");mcpTools.innerHTML="";
   if(!tools.length)mcpTools.innerHTML='<div class="mcp-empty">Connected, but this server published no tools.</div>';
-  for(const tool of tools){const card=document.createElement("article");card.className="mcp-tool";const title=document.createElement("b");title.textContent=tool.name||"Unnamed tool";const desc=document.createElement("p");desc.textContent=tool.description||"No description provided.";card.append(title,desc);mcpTools.append(card);}
+  for(const tool of tools){
+   const card=document.createElement("article");card.className="mcp-tool";
+   const title=document.createElement("b");title.textContent=tool.name||"Unnamed tool";
+   const desc=document.createElement("p");desc.textContent=tool.description||"No description provided.";
+   const args=document.createElement("textarea");args.className="mcp-args";args.setAttribute("aria-label","Arguments JSON for "+tool.name);args.value=JSON.stringify(tool.inputSchema?.properties?Object.fromEntries(Object.keys(tool.inputSchema.properties).map(k=>[k,""])):{},null,2);
+   const run=document.createElement("button");run.className="soft-button mcp-run";run.textContent="Run tool";
+   const output=document.createElement("pre");output.className="mcp-output";output.textContent="Ready";
+   run.onclick=async()=>{let parsed;try{parsed=JSON.parse(args.value||"{}");}catch{output.textContent="Arguments must be valid JSON.";return;}run.disabled=true;output.textContent="Running…";try{const result=await mcpPost({jsonrpc:"2.0",id:++mcpRequestCounter,method:"tools/call",params:{name:tool.name,arguments:parsed}});output.textContent=JSON.stringify(result.result??result.error??result,null,2);}catch(err){output.textContent="Tool call failed: "+err.message;}finally{run.disabled=false;}};
+   card.append(title,desc,args,run,output);mcpTools.append(card);
+  }
  }catch(err){mcpSession=null;setMcpStatus("Could not connect: "+err.message,"error");mcpTools.innerHTML='<div class="mcp-empty">Check the endpoint, server logs and CORS settings. Roblender requires an MCP Streamable HTTP endpoint.</div>';console.error(err);}
  finally{$("mcpConnectBtn").disabled=false;}
 };
