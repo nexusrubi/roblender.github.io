@@ -1,10 +1,20 @@
 {
+  "id": "./",
   "name": "Roblender 3D Studio",
   "short_name": "Roblender",
   "description": "A mobile-first 3D creation studio for Roblox creators.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#101319",
-  "theme_color": "#101319",
-  "icons": []
+  "orientation": "any",
+  "background_color": "#090a0c",
+  "theme_color": "#090a0c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
