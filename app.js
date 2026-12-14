@@ -73,7 +73,7 @@ function renderProperties(){
  const del=document.createElement("button");del.className="delete-button";del.textContent="Delete selected object";del.addEventListener("click",deleteSelected);host.append(del);
 }
 function deleteSelected(){if(!selected)return;scene.remove(selected);objects=objects.filter(o=>o!==selected);tracks.delete(selected.uuid);select(null);refreshOutliner();markDirty();pushHistory();toast("Object deleted");}
-function setTool(mode){if(mode==="select"){transform.detach();}else transform.setMode(mode==="move"?"translate":mode);document.querySelectorAll(".tool[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===mode));}
+function setTool(mode){const activeMode=mode==="translate"?"move":mode;if(activeMode==="select"){transform.detach();}else transform.setMode(activeMode==="move"?"translate":activeMode);document.querySelectorAll(".tool[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===activeMode));}
 document.querySelectorAll(".tool[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
 $("mobilePanelBtn").onclick=()=>document.querySelector(".inspector").classList.toggle("mobile-open");
 $("addCube").onclick=()=>addObject("Cube");$("addSphere").onclick=()=>addObject("Sphere");$("addCylinder").onclick=()=>addObject("Cylinder");
@@ -108,7 +108,7 @@ const importBtn=document.createElement("button");importBtn.className="soft-butto
 window.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==="q")setTool("select");if(k==="w")setTool("translate");if(k==="e")setTool("rotate");if(k==="r")setTool("scale");if(k==="delete"||k==="backspace")deleteSelected();if(k==="f")$("frameAll").click();});
 window.addEventListener("beforeunload",()=>{if(dirty)localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));});
 refreshOutliner();
-try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
+try{const saved=JSON.parse(localStorage.getItem("roblender:lastProject")||"null");if(Array.isArray(saved)&&saved.length){for(const item of saved){const o=addObject(item.kind||"Cube");o.name=item.name||o.name;if(item.position)o.position.fromArray(item.position);if(item.rotation)o.rotation.fromArray(item.rotation);if(item.scale)o.scale.fromArray(item.scale);if(item.color)o.material.color.set("#"+item.color);}localStorage.setItem("roblender:lastProject",JSON.stringify(serializeScene()));dirty=false;$("saveState").textContent="Saved locally";toast("Restored your last local scene");}}catch(err){console.warn("Could not restore local project",err);}pushHistory();
 
 /* MCP Streamable HTTP connector */
 const mcpOverlay=$("mcpOverlay"),mcpStatus=$("mcpStatus"),mcpTools=$("mcpTools");
